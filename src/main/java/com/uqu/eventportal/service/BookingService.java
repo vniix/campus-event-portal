@@ -1,12 +1,21 @@
 package com.uqu.eventportal.service;
 
 import com.uqu.eventportal.dto.BookingResponse;
+import com.uqu.eventportal.entity.Booking;
+import com.uqu.eventportal.entity.BookingStatus;
+import com.uqu.eventportal.entity.Workshop;
+import com.uqu.eventportal.entity.WorkshopStatus;
+import com.uqu.eventportal.exception.BusinessRuleException;
+import com.uqu.eventportal.exception.NotFoundException;
 import com.uqu.eventportal.repository.BookingRepository;
 import com.uqu.eventportal.repository.WorkshopRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.security.MessageDigest;
+import java.util.HexFormat;
 import java.util.List;
+import java.util.UUID;
 
 /** Owner: Layal — F-04 Booking & QR Ticket (+ cancel) */
 @Service
@@ -25,39 +34,92 @@ public class BookingService {
         this.currentUser = currentUser;
     }
 
-    /**
-     * TODO (Layal):
-     * 1. workshop must exist and be PUBLISHED (NotFoundException)
-     * 2. student must not already have an active booking:
-     *    existsByUserIdAndWorkshopIdAndBookingStatusNot(userId, workshopId, CANCELLED) -> BusinessRuleException("Already booked")
-     * 3. confirmed = countByWorkshopIdAndBookingStatus(workshopId, CONFIRMED)
-     *    if confirmed < maxCapacity -> CONFIRMED, else -> WAITLISTED
-     * 4. qrCodeHash = random unique value (UUID + SHA-256) — no personal data inside
-     * 5. save and return BookingResponse.from(booking)
-     */
     @Transactional
     public BookingResponse book(Long workshopId) {
-        throw new UnsupportedOperationException("TODO");
+        Workshop workshop = workshopRepository.findById(workshopId)
+                .orElseThrow(() -> new NotFoundException("Workshop not found"));
+
+        if (workshop.getStatus() != WorkshopStatus.PUBLISHED) {
+            throw new BusinessRuleException("Workshop is not published");
+        }
+
+        var user = currentUser.get();
+
+        if (bookingRepository.existsByUserIdAndWorkshopIdAndBookingStatusNot(
+                user.getId(), workshopId, BookingStatus.CANCELLED)) {
+            throw new BusinessRuleException("Already booked");
+        }
+
+        long confirmed = bookingRepository.countByWorkshopIdAndBookingStatus(
+                workshopId, BookingStatus.CONFIRMED);
+
+        Booking booking = new Booking();
+        booking.setUser(user);
+        booking.setWorkshop(workshop);
+        booking.setBookingStatus(
+                confirmed < workshop.getMaxCapacity()
+                        ? BookingStatus.CONFIRMED
+                        : BookingStatus.WAITLISTED
+        );
+        booking.setQrCodeHash(generateHash());
+
+        return BookingResponse.from(bookingRepository.save(booking));
     }
 
-    /**
-     * TODO (Layal):
-     * 1. booking must belong to the logged-in student (else BusinessRuleException / 403)
-     * 2. set status CANCELLED
-     * 3. if it was CONFIRMED -> waitlistService.promoteNext(workshopId)
-     */
+    private String generateHash() {
+        try {
+            String uuid = UUID.randomUUID().toString();
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(uuid.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hash);
+        } catch (Exception e) {
+            throw new IllegalStateException("Could not generate QR hash", e);
+        }
+    }
+
     @Transactional
     public void cancel(Long bookingId) {
-        throw new UnsupportedOperationException("TODO");
-    }
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new NotFoundException("Booking not found"));
 
-    /** Owner: Durar (F-06 dashboard) — all bookings of the logged-in student, newest first. */
+        var user = currentUser.get();
+
+        if (!booking.getUser().getId().equals(user.getId())) {
+            throw new BusinessRuleException("You can only cancel your own booking");
+        }
+
+        if (booking.getBookingStatus() == BookingStatus.CANCELLED) {
+            throw new BusinessRuleException("Booking is already cancelled");
+        }
+
+        boolean wasConfirmed = booking.getBookingStatus() == BookingStatus.CONFIRMED;
+
+        booking.setBookingStatus(BookingStatus.CANCELLED);
+        bookingRepository.save(booking);
+
+        if (wasConfirmed) {
+            waitlistService.promoteNext(booking.getWorkshop().getId());
+        }
+    }
     public List<BookingResponse> myBookings() {
-        throw new UnsupportedOperationException("TODO");
+        var user = currentUser.get();
+
+        return bookingRepository.findByUserIdOrderByBookingTimeDesc(user.getId())
+                .stream()
+                .map(BookingResponse::from)
+                .toList();
     }
 
-    /** TODO (Layal): one booking of the logged-in student (for the ticket page). */
     public BookingResponse getMyBooking(Long bookingId) {
-        throw new UnsupportedOperationException("TODO");
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new NotFoundException("Booking not found"));
+
+        var user = currentUser.get();
+
+        if (!booking.getUser().getId().equals(user.getId())) {
+            throw new BusinessRuleException("You can only view your own booking");
+        }
+
+        return BookingResponse.from(booking);
     }
 }

@@ -8,7 +8,7 @@
   <link href="/css/style.css" rel="stylesheet">
 </head>
 <body>
-<!-- Owner: Layal -->
+
 <nav class="navbar navbar-expand px-3">
   <a class="navbar-brand" href="/catalog.html">Campus Event Portal</a>
   <div class="ms-auto"><a href="#" onclick="logout()">Logout</a></div>
@@ -18,14 +18,72 @@
   <h2>My Ticket</h2>
   <div id="alert" class="alert alert-box"></div>
 
-  <!-- TODO (Layal): read ?id=, api('/api/bookings/'+id) for details, <img src='/api/bookings/ID/qr'>, show CONFIRMED or WAITLISTED -->
+  <div id="ticket" class="card p-4 mt-3" style="display:none;">
+    <h4 id="workshopTitle"></h4>
+    <p><strong>Location:</strong> <span id="location"></span></p>
+    <p><strong>Start Time:</strong> <span id="startTime"></span></p>
+    <p><strong>Booking Status:</strong> <span id="status"></span></p>
 
+    <div class="text-center mt-3">
+      <img id="qrCode" alt="Booking QR Code"
+           style="width:300px; max-width:100%;">
+      <p class="mt-2">Show this QR code at check-in.</p>
+    </div>
+  </div>
 </main>
-
 
 <script src="/js/api.js"></script>
 <script>
-  // TODO (Layal): page logic here
+  async function loadTicket() {
+    const alertBox = document.getElementById('alert');
+    const ticketBox = document.getElementById('ticket');
+
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get('id');
+
+    if (!id) {
+      alertBox.textContent = 'Booking ID is missing.';
+      alertBox.classList.add('alert-danger');
+      return;
+    }
+
+    try {
+      const booking = await api('/api/bookings/' + id);
+
+      document.getElementById('workshopTitle').textContent =
+              booking.workshopTitle;
+
+      document.getElementById('location').textContent =
+              booking.location;
+
+      document.getElementById('startTime').textContent =
+              booking.startTime;
+
+      document.getElementById('status').textContent =
+              booking.status;
+
+      if (booking.status === 'CONFIRMED') {
+        document.getElementById('status').className = 'text-success';
+      } else if (booking.status === 'WAITLISTED') {
+        document.getElementById('status').className = 'text-warning';
+      }
+
+      document.getElementById('qrCode').src =
+              '/api/bookings/' + id + '/qr';
+
+      ticketBox.style.display = 'block';
+      alertBox.style.display = 'none';
+
+    } catch (error) {
+      alertBox.textContent =
+              error.message || 'Could not load ticket.';
+
+      alertBox.classList.add('alert-danger');
+    }
+  }
+
+  loadTicket();
 </script>
+
 </body>
 </html>
