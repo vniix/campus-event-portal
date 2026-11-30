@@ -1,0 +1,15 @@
+/* Owner: Durar — shared design for ALL pages. Everyone links this file; do not add page-specific colors elsewhere. */
+:root {
+  --primary: #0f5c4c;
+  --primary-light: #e6f2ef;
+  --danger: #c0392b;
+  --warning: #e67e22;
+  --success: #1e8449;
+}
+body { background: #f7f8fa; font-family: "Segoe UI", Tahoma, sans-serif; }
+.navbar { background: var(--primary); }
+.navbar a, .navbar .navbar-brand { color: #fff !important; }
+.btn-primary { background: var(--primary); border-color: var(--primary); }
+.card { border: none; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+.seats-badge { background: var(--primary-light); color: var(--primary); border-radius: 20px; padding: 2px 10px; font-size: .85rem; }
+.alert-box { display: none; }
