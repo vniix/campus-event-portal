@@ -3,29 +3,270 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Attendance Report | Campus Event Portal</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="/css/style.css" rel="stylesheet">
+  <title>Attendance Report | UQU Workshops</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL@20..48,400,0..1" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: {
+          colors: { primary: '#2A6B6B', 'primary-dark': '#055353', gold: '#B8935A', surface: '#F8F9FF', muted: '#3F4948',
+            success: '#2E7D32', danger: '#BA1A1A' },
+          fontFamily: { sans: ['DM Sans', 'sans-serif'] }
+        } } };
+  </script>
+  <style>.ms{font-family:'Material Symbols Outlined';font-weight:normal;line-height:1;display:inline-block}</style>
 </head>
-<body>
-<!-- Owner: Mashael -->
-<nav class="navbar navbar-expand px-3">
-  <a class="navbar-brand" href="/catalog.html">Campus Event Portal</a>
-  <div class="ms-auto"><a href="#" onclick="logout()">Logout</a></div>
-</nav>
+<body class="bg-surface font-sans text-gray-900 min-h-screen">
+<!-- Owner: Mashael — F-08 Attendance Analytics & Reports (screen 14) -->
 
-<main class="container py-4">
-  <h2>Attendance Report</h2>
-  <div id="alert" class="alert alert-box"></div>
+<header class="bg-white border-b sticky top-0 z-10">
+  <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+    <a href="/coordinator-workshops.html" class="flex items-center gap-2 text-primary font-bold text-lg">
+      <span class="ms">school</span> UQU Workshops
+    </a>
+    <nav class="flex items-center gap-5 text-sm font-medium text-muted">
+      <a href="/coordinator-workshops.html" class="hover:text-primary">Workshops</a>
+      <a id="scannerLink" href="/scanner.html" class="hover:text-primary">Scanner</a>
+      <a href="/report.html" class="text-primary border-b-2 border-primary pb-1">Reports</a>
+      <a href="/profile.html" class="hover:text-primary">Profile</a>
+      <button onclick="logout()" class="hover:text-primary">Sign Out</button>
+    </nav>
+  </div>
+</header>
 
-  <!-- TODO (Mashael): read ?id=, api('/api/reports/'+id) -> registered, waitlisted, attended, rate; 'Export CSV' link to /api/reports/ID/csv -->
+<main class="max-w-6xl mx-auto px-4 py-6">
+  <!-- Title + workshop picker + export -->
+  <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
+    <div>
+      <p class="text-xs font-semibold text-gold uppercase tracking-wider">Attendance Analytics</p>
+      <h1 class="text-2xl font-bold text-primary">Attendance Report</h1>
+    </div>
+    <div class="flex gap-2">
+      <select id="workshopSelect" class="bg-white rounded-xl px-4 h-11 shadow-sm text-sm font-medium outline-none sm:w-64"></select>
+      <a id="exportBtn" href="#"
+         class="rounded-xl bg-primary hover:bg-primary-dark text-white px-4 h-11 text-sm font-semibold flex items-center gap-2 pointer-events-none opacity-50">
+        <span class="ms text-lg">download</span> Export CSV
+      </a>
+    </div>
+  </div>
 
+  <div id="alert" class="hidden mb-4 rounded-xl bg-red-50 text-red-700 px-4 py-3 text-sm"></div>
+
+  <div id="empty" class="hidden text-center py-16 text-muted">
+    <span class="ms text-5xl text-gray-300">bar_chart</span>
+    <p class="mt-2">No workshops yet. Create a workshop to see its report.</p>
+  </div>
+
+  <div id="content" class="hidden">
+    <!-- Workshop card -->
+    <div class="bg-white rounded-2xl shadow-sm p-5 mb-4 flex items-center gap-4">
+      <div class="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+        <span class="ms">event</span>
+      </div>
+      <div>
+        <h2 id="wTitle" class="font-bold text-primary text-lg">—</h2>
+        <p id="wInfo" class="text-sm text-muted">—</p>
+      </div>
+    </div>
+
+    <!-- 4 number cards -->
+    <div class="grid gap-4 grid-cols-2 lg:grid-cols-4 mb-4">
+      <div class="bg-white rounded-2xl shadow-sm p-5">
+        <span class="ms text-primary">event_seat</span>
+        <p id="sRegistered" class="text-2xl font-bold mt-2">0/0</p>
+        <p class="text-sm text-muted">Registered</p>
+      </div>
+      <div class="bg-white rounded-2xl shadow-sm p-5">
+        <span class="ms text-primary">how_to_reg</span>
+        <p id="sAttended" class="text-2xl font-bold mt-2">0</p>
+        <p class="text-sm text-muted">Checked in</p>
+      </div>
+      <div class="bg-white rounded-2xl shadow-sm p-5">
+        <span class="ms text-primary">hourglass_top</span>
+        <p id="sWaitlisted" class="text-2xl font-bold mt-2">0</p>
+        <p class="text-sm text-muted">Waitlist</p>
+      </div>
+      <div class="bg-white rounded-2xl shadow-sm p-5">
+        <span class="ms text-primary">percent</span>
+        <p id="sRate" class="text-2xl font-bold mt-2">0%</p>
+        <p class="text-sm text-muted">Attendance rate</p>
+      </div>
+    </div>
+
+    <!-- Progress bar: present vs not yet arrived -->
+    <div class="bg-white rounded-2xl shadow-sm p-5 mb-4">
+      <div class="flex justify-between text-sm mb-2">
+        <span class="font-semibold">Attendance</span>
+        <span id="barText" class="text-muted">0 present • 0 not yet arrived</span>
+      </div>
+      <div class="h-3 rounded-full bg-gold/40 overflow-hidden">
+        <div id="bar" class="h-full bg-success rounded-full" style="width:0%"></div>
+      </div>
+    </div>
+
+    <!-- Attendee list (read from the CSV endpoint) -->
+    <div class="bg-white rounded-2xl shadow-sm">
+      <div id="filters" class="flex gap-2 p-4 border-b overflow-x-auto"></div>
+      <ul id="list" class="divide-y"></ul>
+      <p id="listEmpty" class="hidden text-center text-sm text-muted py-8">No students in this list.</p>
+    </div>
+  </div>
 </main>
-
 
 <script src="/js/api.js"></script>
 <script>
-  // TODO (Mashael): page logic here
+  let workshops = [];
+  let rows = [];          // one object per booking, built from the CSV
+  let filter = 'ALL';
+  let currentId = new URLSearchParams(location.search).get('id');
+  currentId = currentId ? Number(currentId) : null;
+
+  async function init() {
+    const me = await api('/api/auth/me');
+    if (!me) return;
+    if (me.role !== 'COORDINATOR') { location.href = '/catalog.html'; return; }
+
+    try {
+      workshops = await api('/api/workshops/mine') || [];
+    } catch (e) {
+      showError('Could not load your workshops: ' + e.message);
+    }
+
+    const select = document.getElementById('workshopSelect');
+    if (workshops.length === 0) {
+      select.add(new Option('No workshops yet', ''));
+      document.getElementById('empty').classList.remove('hidden');
+      return;
+    }
+    workshops.forEach(w => select.add(new Option(w.title, w.id)));
+    if (!currentId || !workshops.some(w => w.id === currentId)) currentId = workshops[0].id;
+    select.value = currentId;
+    select.onchange = () => { currentId = Number(select.value); loadReport(); };
+    loadReport();
+  }
+
+  // Loads the numbers (ReportService.summary) and the student list (ReportService.attendanceCsv)
+  async function loadReport() {
+    history.replaceState(null, '', '/report.html?id=' + currentId);
+    document.getElementById('scannerLink').href = '/scanner.html?id=' + currentId;
+    const exportBtn = document.getElementById('exportBtn');
+    exportBtn.href = '/api/reports/' + currentId + '/csv';
+    exportBtn.classList.remove('pointer-events-none', 'opacity-50');
+
+    try {
+      const r = await api('/api/reports/' + currentId);
+      const csv = await api('/api/reports/' + currentId + '/csv');
+      showNumbers(r);
+      rows = parseCsv(csv);
+      renderFilters();
+      renderList();
+      document.getElementById('content').classList.remove('hidden');
+      hideError();
+    } catch (e) {
+      showError(e.message);
+    }
+  }
+
+  function showNumbers(r) {
+    const w = workshops.find(x => x.id === currentId);
+    document.getElementById('wTitle').textContent = r.title;
+    document.getElementById('wInfo').textContent = w ? formatDate(w.startTime) + ' • ' + (w.location || '') : '';
+    document.getElementById('sRegistered').textContent = r.registered + '/' + r.capacity;
+    document.getElementById('sAttended').textContent = r.attended;
+    document.getElementById('sWaitlisted').textContent = r.waitlisted;
+    document.getElementById('sRate').textContent = Math.round(r.attendanceRate) + '%';
+    document.getElementById('bar').style.width = r.attendanceRate + '%';
+    document.getElementById('barText').textContent =
+            r.attended + ' present • ' + Math.max(0, r.registered - r.attended) + ' not yet arrived';
+  }
+
+  // CSV columns: Student Name, Email, Booking Status, Attended, Check-in Time
+  function parseCsv(text) {
+    const lines = text.replace(/^﻿/, '').trim().split('\n').slice(1);   // remove BOM and header
+    return lines.filter(l => l.trim()).map(line => {
+      const cells = [];
+      let cur = '', quoted = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (quoted && ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+        else if (ch === '"') quoted = !quoted;
+        else if (ch === ',' && !quoted) { cells.push(cur); cur = ''; }
+        else cur += ch;
+      }
+      cells.push(cur);
+      return { name: cells[0], email: cells[1], status: cells[2], attended: cells[3] === 'Yes', time: cells[4] };
+    }).filter(r => r.status !== 'CANCELLED');
+  }
+
+  const FILTERS = [
+    { key: 'ALL',        label: 'All',         test: r => true },
+    { key: 'PRESENT',    label: 'Present',     test: r => r.attended },
+    { key: 'NOT_ARRIVED',label: 'Not arrived', test: r => r.status === 'CONFIRMED' && !r.attended },
+    { key: 'WAITLIST',   label: 'Waitlist',    test: r => r.status === 'WAITLISTED' }
+  ];
+
+  function renderFilters() {
+    const box = document.getElementById('filters');
+    box.innerHTML = '';
+    FILTERS.forEach(f => {
+      const btn = document.createElement('button');
+      const active = f.key === filter;
+      btn.className = 'rounded-full px-4 h-9 text-sm font-medium whitespace-nowrap ' +
+              (active ? 'bg-primary text-white' : 'bg-primary/10 text-primary hover:bg-primary/20');
+      btn.textContent = f.label + ' (' + rows.filter(f.test).length + ')';
+      btn.onclick = () => { filter = f.key; renderFilters(); renderList(); };
+      box.appendChild(btn);
+    });
+  }
+
+  function renderList() {
+    const list = document.getElementById('list');
+    list.innerHTML = '';
+    const shown = rows.filter(FILTERS.find(f => f.key === filter).test);
+    document.getElementById('listEmpty').classList.toggle('hidden', shown.length > 0);
+
+    shown.forEach(r => {
+      const li = document.createElement('li');
+      li.className = 'flex items-center gap-3 px-4 py-3';
+
+      const avatar = document.createElement('div');
+      avatar.className = 'w-9 h-9 rounded-full bg-primary/10 text-primary text-xs font-bold flex items-center justify-center';
+      avatar.textContent = initials(r.name);
+
+      const info = document.createElement('div');
+      info.className = 'flex-1';
+      const name = document.createElement('p'); name.className = 'font-medium'; name.textContent = r.name;
+      const email = document.createElement('p'); email.className = 'text-xs text-muted font-mono'; email.textContent = r.email;
+      info.append(name, email);
+
+      const badge = document.createElement('span');
+      badge.className = 'rounded-full px-3 py-1 text-xs font-semibold ';
+      if (r.attended)                    { badge.className += 'bg-green-50 text-success'; badge.textContent = '✓ ' + r.time.slice(11); }
+      else if (r.status === 'WAITLISTED') { badge.className += 'bg-gold/20 text-gold'; badge.textContent = 'Waitlist'; }
+      else                                { badge.className += 'bg-gray-100 text-muted'; badge.textContent = 'Not arrived'; }
+
+      li.append(avatar, info, badge);
+      list.appendChild(li);
+    });
+  }
+
+  // ---------- Small helpers ----------
+  function initials(name) {
+    return (name || '?').split(' ').filter(Boolean).slice(0, 2).map(p => p[0].toUpperCase()).join('');
+  }
+  function formatDate(iso) {
+    if (!iso) return '';
+    return new Date(iso).toLocaleString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric',
+      hour: 'numeric', minute: '2-digit' });
+  }
+  function showError(msg) {
+    const box = document.getElementById('alert');
+    box.textContent = msg;
+    box.classList.remove('hidden');
+  }
+  function hideError() { document.getElementById('alert').classList.add('hidden'); }
+
+  init();
 </script>
 </body>
 </html>
