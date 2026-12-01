@@ -101,6 +101,7 @@ public class BookingService {
             waitlistService.promoteNext(booking.getWorkshop().getId());
         }
     }
+    @Transactional(readOnly = true)
     public List<BookingResponse> myBookings() {
         var user = currentUser.get();
 
@@ -109,7 +110,7 @@ public class BookingService {
                 .map(BookingResponse::from)
                 .toList();
     }
-
+    @Transactional(readOnly = true)
     public BookingResponse getMyBooking(Long bookingId) {
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new NotFoundException("Booking not found"));
