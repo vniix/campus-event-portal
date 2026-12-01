@@ -1,6 +1,7 @@
 package com.uqu.eventportal.controller;
 
 import com.uqu.eventportal.entity.BookingStatus;
+import com.uqu.eventportal.entity.Role;
 import com.uqu.eventportal.entity.User;
 import com.uqu.eventportal.entity.Workshop;
 import com.uqu.eventportal.entity.WorkshopStatus;
@@ -45,7 +46,20 @@ class BookingIntegrationTest {
     @BeforeEach
     void setUp() {
         User coordinator = userRepository.findByEmail("coordinator@uqu.edu.sa")
-                .orElseThrow();
+                .orElseGet(() -> userRepository.save(
+                        new User("Test Coordinator",
+                                "coordinator@uqu.edu.sa",
+                                "test-password",
+                                Role.COORDINATOR)
+                ));
+
+        userRepository.findByEmail("student@uqu.edu.sa")
+                .orElseGet(() -> userRepository.save(
+                        new User("Test Student",
+                                "student@uqu.edu.sa",
+                                "test-password",
+                                Role.STUDENT)
+                ));
 
         workshop = new Workshop();
         workshop.setCoordinator(coordinator);
@@ -63,9 +77,11 @@ class BookingIntegrationTest {
     @WithMockUser(username = "student@uqu.edu.sa", roles = "STUDENT")
     void studentCanBookWorkshop_returns201() throws Exception {
 
+        String requestBody = "{\"workshopId\":" + workshop.getId() + "}";
+
         mvc.perform(post("/api/bookings")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"workshopId\":" + workshop.getId() + "}"))
+                        .content(requestBody))
                 .andExpect(status().isCreated());
 
         assertEquals(1, bookingRepository.countByWorkshopIdAndBookingStatus(
