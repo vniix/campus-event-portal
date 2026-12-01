@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Profile | UQU Workshops</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL@20..48,400,0..1" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: {
+      colors: { primary: '#2A6B6B', 'primary-dark': '#055353', gold: '#B8935A', surface: '#F8F9FF', muted: '#3F4948' },
+      fontFamily: { sans: ['DM Sans', 'sans-serif'] }
+    } } };
+  </script>
+  <style>
+    .ms{font-family:'Material Symbols Outlined';font-weight:normal;line-height:1;display:inline-block}
+  </style>
+</head>
+<body class="bg-surface font-sans text-gray-900 min-h-screen">
+<!-- Owner: Lana Asim — User Profile -->
+
+<header class="bg-white border-b sticky top-0 z-10">
+  <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+    <a href="/catalog.html" class="flex items-center gap-2 text-primary font-bold text-lg">
+      <span class="ms">school</span> UQU Workshops
+    </a>
+    <nav id="navLinks" class="flex items-center gap-5 text-sm font-medium text-muted">
+      <a href="/catalog.html" class="hover:text-primary">Catalog</a>
+      <a href="/my-bookings.html" class="hover:text-primary">My Bookings</a>
+      <a href="/profile.html" class="text-primary border-b-2 border-primary pb-1">Profile</a>
+      <button onclick="signOut()" class="hover:text-primary">Sign Out</button>
+    </nav>
+  </div>
+</header>
+
+<main class="max-w-2xl mx-auto px-4 py-8">
+  <section class="rounded-2xl bg-primary/10 p-5 mb-5">
+    <p class="text-xs font-semibold text-gold uppercase tracking-wider">Account Details</p>
+    <h1 class="text-2xl font-bold text-primary">My Profile</h1>
+    <p class="text-sm text-muted">View your campus workshop account information.</p>
+  </section>
+
+  <div id="alert" class="hidden mb-4 rounded-xl bg-red-50 text-red-700 px-4 py-3 text-sm"></div>
+
+  <div id="profileCard" class="bg-white rounded-2xl shadow-sm p-6">
+    <div class="flex items-center gap-4 pb-5 border-b">
+      <div id="avatar" class="w-14 h-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xl">
+        ?
+      </div>
+      <div>
+        <h2 id="fullName" class="text-lg font-bold text-gray-900">Loading...</h2>
+        <span id="roleBadge" class="inline-block mt-1 text-xs font-semibold px-3 py-0.5 rounded-full bg-primary/10 text-primary">
+          —
+        </span>
+      </div>
+    </div>
+
+    <div class="mt-5 space-y-4 text-sm">
+      <div class="flex items-center justify-between py-2 border-b border-gray-100">
+        <span class="text-muted flex items-center gap-2"><span class="ms text-lg text-gray-400">badge</span> User ID</span>
+        <span id="userId" class="font-semibold text-gray-900">—</span>
+      </div>
+      <div class="flex items-center justify-between py-2 border-b border-gray-100">
+        <span class="text-muted flex items-center gap-2"><span class="ms text-lg text-gray-400">mail</span> Email</span>
+        <span id="email" class="font-semibold text-gray-900">—</span>
+      </div>
+      <div class="flex items-center justify-between py-2">
+        <span class="text-muted flex items-center gap-2"><span class="ms text-lg text-gray-400">verified_user</span> Role</span>
+        <span id="roleText" class="font-semibold text-gray-900">—</span>
+      </div>
+    </div>
+
+    <div class="mt-6 flex flex-wrap gap-3">
+      <a id="primaryAction" href="/catalog.html"
+        class="px-5 h-10 rounded-xl bg-primary hover:bg-primary-dark text-white font-semibold text-sm inline-flex items-center gap-1.5 transition">
+        <span class="ms text-lg">explore</span> Browse Catalog
+      </a>
+      <button onclick="signOut()"
+        class="px-5 h-10 rounded-xl border border-gray-200 hover:border-primary text-muted hover:text-primary font-semibold text-sm inline-flex items-center gap-1.5 transition">
+        <span class="ms text-lg">logout</span> Sign Out
+      </button>
+    </div>
+  </div>
+</main>
+
+<script>
+  async function loadProfile() {
+    try {
+      const res = await fetch('/api/auth/me', { credentials: 'include' });
+      if (res.status === 401) {
+        window.location.href = '/login.html';
+        return;
+      }
+      if (!res.ok) throw new Error('Failed to load profile.');
+
+      const user = await res.json();
+      const name = user.fullName || 'User';
+      document.getElementById('fullName').textContent = name;
+      document.getElementById('avatar').textContent = name.charAt(0).toUpperCase();
+      document.getElementById('userId').textContent = '#' + user.id;
+      document.getElementById('email').textContent = user.email;
+      document.getElementById('roleBadge').textContent = user.role;
+      document.getElementById('roleText').textContent = user.role;
+
+      if (user.role === 'COORDINATOR') {
+        document.getElementById('navLinks').innerHTML = `
+          <a href="/coordinator-workshops.html" class="hover:text-primary">Dashboard</a>
+          <a href="/coordinator-workshops.html" class="hover:text-primary">Workshops</a>
+          <a href="/report.html" class="hover:text-primary">Reports</a>
+          <a href="/profile.html" class="text-primary border-b-2 border-primary pb-1">Profile</a>
+          <button onclick="signOut()" class="hover:text-primary">Sign Out</button>
+        `;
+        const btn = document.getElementById('primaryAction');
+        btn.href = '/coordinator-workshops.html';
+        btn.innerHTML = '<span class="ms text-lg">dashboard</span> Manage Workshops';
+      }
+    } catch (e) {
+      const box = document.getElementById('alert');
+      box.textContent = e.message || 'Unable to load profile.';
+      box.classList.remove('hidden');
+    }
+  }
+
+  async function signOut() {
+    await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
+    window.location.href = '/login.html';
+  }
+
+  loadProfile();
+</script>
+</body>
+</html>
