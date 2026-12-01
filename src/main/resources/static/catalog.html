@@ -3,29 +3,169 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Upcoming Workshops | Campus Event Portal</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="/css/style.css" rel="stylesheet">
+  <title>Workshop Catalog | UQU Workshops</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL@20..48,400,0..1" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+  <script>
+    tailwind.config = { theme: { extend: {
+      colors: { primary: '#2A6B6B', 'primary-dark': '#055353', gold: '#B8935A', surface: '#F8F9FF', muted: '#3F4948' },
+      fontFamily: { sans: ['DM Sans', 'sans-serif'] }
+    } } };
+  </script>
+  <style>
+    .ms{font-family:'Material Symbols Outlined';font-weight:normal;line-height:1;display:inline-block}
+    /* Calendar colors to match our design */
+    .flatpickr-calendar{font-family:'DM Sans',sans-serif;border-radius:14px}
+    .flatpickr-day.selected,.flatpickr-day.selected:hover{background:#2A6B6B;border-color:#2A6B6B}
+    .flatpickr-day.today{border-color:#B8935A}
+  </style>
 </head>
-<body>
-<!-- Owner: Durar -->
-<nav class="navbar navbar-expand px-3">
-  <a class="navbar-brand" href="/catalog.html">Campus Event Portal</a>
-  <div class="ms-auto"><a href="#" onclick="logout()">Logout</a></div>
-</nav>
+<body class="bg-surface font-sans text-gray-900 min-h-screen">
+<!-- Owner: Durar — F-03 Workshop Catalog & Search -->
 
-<main class="container py-4">
-  <h2>Upcoming Workshops</h2>
-  <div id="alert" class="alert alert-box"></div>
+<!-- Top bar -->
+<header class="bg-white border-b sticky top-0 z-10">
+  <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+    <a href="/catalog.html" class="flex items-center gap-2 text-primary font-bold text-lg">
+      <span class="ms">school</span> UQU Workshops
+    </a>
+    <nav class="flex items-center gap-5 text-sm font-medium text-muted">
+      <a href="/catalog.html" class="text-primary border-b-2 border-primary pb-1">Catalog</a>
+      <a href="/my-bookings.html" class="hover:text-primary">My Bookings</a>
+      <button onclick="logout()" class="hover:text-primary">Sign Out</button>
+    </nav>
+  </div>
+</header>
 
-  <!-- TODO (Durar): search box + department + date filters, cards from api('/api/workshops?search=..'), each card shows seatsRemaining and links to workshop.html?id=.. -->
+<main class="max-w-6xl mx-auto px-4 py-6">
+  <!-- Hero -->
+  <section class="rounded-2xl bg-primary/10 p-5 mb-5">
+    <p class="text-xs font-semibold text-gold uppercase tracking-wider">Fall Semester 1448 AH</p>
+    <h1 class="text-2xl font-bold text-primary">Workshop Catalog</h1>
+    <p class="text-sm text-muted">Browse, explore, and reserve seats at campus workshops.</p>
+  </section>
 
+  <!-- Search + date -->
+  <div class="flex flex-col sm:flex-row gap-3 mb-4">
+    <div class="flex-1 flex items-center gap-2 bg-white rounded-xl px-4 h-12 shadow-sm">
+      <span class="ms text-gray-400">search</span>
+      <input id="search" type="text" placeholder="Search workshops..." class="w-full outline-none text-[15px]">
+    </div>
+    <div class="flex items-center gap-2 bg-white rounded-xl px-4 h-12 shadow-sm text-sm text-muted sm:w-56">
+      <span class="ms text-gray-400">calendar_month</span>
+      <input id="date" type="text" placeholder="DD/MM/YYYY" readonly class="flex-1 min-w-0 outline-none bg-transparent cursor-pointer">
+      <button id="clearDate" type="button" class="hidden text-gray-400 hover:text-primary">
+        <span class="ms text-lg">close</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Department chips -->
+  <div id="chips" class="flex gap-2 overflow-x-auto mb-5"></div>
+
+  <div id="alert" class="hidden mb-4 rounded-xl bg-red-50 text-red-700 px-4 py-3 text-sm"></div>
+  <p id="count" class="text-sm text-muted mb-3"></p>
+
+  <!-- Cards -->
+  <div id="workshops" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+
+  <!-- Empty state -->
+  <div id="empty" class="hidden text-center py-16 text-muted">
+    <span class="ms text-5xl text-gray-300">event_busy</span>
+    <p class="mt-2">No workshops match your search.</p>
+  </div>
 </main>
-
 
 <script src="/js/api.js"></script>
 <script>
-  // TODO (Durar): page logic here
+  const DEPARTMENTS = ['All', 'Computer Science', 'Design', 'Research'];
+  const IMAGES = { 'Computer Science': 'workshop_python.jpg', 'Design': 'workshop_uiux.jpg', 'Research': 'workshop_research.jpg' };
+  let department = 'All';
+  let selectedDate = ''; // yyyy-mm-dd, sent to the API
+
+  // Escape text before putting it in HTML (security: prevents HTML injection)
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  function formatDate(iso) {
+    const d = new Date(iso);
+    return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + ' • ' +
+           d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  }
+
+  function renderChips() {
+    document.getElementById('chips').innerHTML = DEPARTMENTS.map(d => `
+      <button onclick="selectDepartment('${d}')"
+        class="h-9 px-4 rounded-full text-sm font-semibold whitespace-nowrap ${d === department ? 'bg-primary text-white' : 'bg-white text-primary shadow-sm'}">
+        ${d}
+      </button>`).join('');
+  }
+
+  function selectDepartment(d) { department = d; renderChips(); loadWorkshops(); }
+
+  function card(w) {
+    const full = w.seatsRemaining === 0;
+    const img = IMAGES[w.department] || 'workshop_hero_hall.jpg';
+    return `
+      <a href="/workshop.html?id=${w.id}" class="block bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition">
+        <img src="/images/${img}" alt="" class="w-full h-36 object-cover">
+        <div class="p-4">
+          <span class="text-xs font-semibold text-gold">${esc(w.department)}</span>
+          <h3 class="text-lg font-semibold text-primary leading-tight">${esc(w.title)}</h3>
+          <p class="text-sm text-muted mt-1 flex items-center gap-1"><span class="ms text-base">event</span>${formatDate(w.startTime)}</p>
+          <p class="text-sm text-muted flex items-center gap-1"><span class="ms text-base">location_on</span>${esc(w.location)}</p>
+          <div class="flex items-center justify-between mt-3">
+            <span class="text-xs font-semibold px-3 py-1 rounded-full ${full ? 'bg-amber-100 text-amber-800' : 'bg-primary/10 text-primary'}">
+              ${full ? 'Full • Waitlist' : w.seatsRemaining + ' seats left'}
+            </span>
+            <span class="text-sm font-semibold text-primary">${full ? 'Join Waitlist' : 'Reserve Seat'} →</span>
+          </div>
+        </div>
+      </a>`;
+  }
+
+  async function loadWorkshops() {
+    const params = new URLSearchParams();
+    const search = document.getElementById('search').value.trim();
+    if (search) params.set('search', search);
+    if (department !== 'All') params.set('department', department);
+    if (selectedDate) params.set('date', selectedDate);
+
+    try {
+      const list = await api('/api/workshops?' + params.toString());
+      document.getElementById('workshops').innerHTML = list.map(card).join('');
+      document.getElementById('empty').classList.toggle('hidden', list.length > 0);
+      document.getElementById('count').textContent = list.length + ' workshop(s)';
+      document.getElementById('alert').classList.add('hidden');
+    } catch (e) {
+      const box = document.getElementById('alert');
+      box.textContent = e.message;
+      box.classList.remove('hidden');
+    }
+  }
+
+  // Search while typing (waits 300ms after the last key)
+  let timer;
+  document.getElementById('search').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(loadWorkshops, 300); });
+
+  // English calendar (flatpickr) — shows DD/MM/YYYY, sends yyyy-mm-dd to the API
+  const pad = (n) => String(n).padStart(2, '0');
+  const picker = flatpickr('#date', {
+    dateFormat: 'd/m/Y',
+    disableMobile: true,
+    onChange: (dates) => {
+      const d = dates[0];
+      selectedDate = d ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` : '';
+      document.getElementById('clearDate').classList.toggle('hidden', !d);
+      loadWorkshops();
+    }
+  });
+  document.getElementById('clearDate').addEventListener('click', () => picker.clear());
+
+  renderChips();
+  loadWorkshops();
 </script>
 </body>
 </html>
