@@ -1,2 +1,95 @@
 <!DOCTYPE html>
-<html><head><meta http-equiv="refresh" content="0; url=/catalog.html"></head><body></body></html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UQU Workshops | Campus Event & Workshop Portal</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL@20..48,400,0..1" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: {
+      colors: { primary: '#2A6B6B', 'primary-dark': '#055353', gold: '#B8935A', surface: '#F8F9FF', muted: '#3F4948' },
+      fontFamily: { sans: ['DM Sans', 'sans-serif'] }
+    } } };
+  </script>
+  <style>.ms{font-family:'Material Symbols Outlined';font-weight:normal;line-height:1;display:inline-block}</style>
+</head>
+<body class="bg-surface font-sans text-gray-900 min-h-screen flex flex-col">
+<!-- Owner: Durar — Welcome page (prototype Welcome screen, laptop layout) -->
+
+<!-- Top bar -->
+<div class="max-w-6xl w-full mx-auto px-6 pt-6 flex items-center justify-between">
+  <span class="flex items-center gap-1.5 text-xs text-muted">
+    <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+    Academic Year 1448 AH
+  </span>
+  <span class="text-xs text-muted">Makkah, Saudi Arabia</span>
+</div>
+
+<main class="flex-1 max-w-6xl w-full mx-auto px-6 py-10 grid gap-10 lg:grid-cols-2 items-center">
+
+  <!-- Left: brand, title, features, buttons -->
+  <section>
+    <div class="flex items-center gap-4">
+      <div class="relative w-20 h-20 rounded-2xl bg-primary flex items-center justify-center shadow-lg shrink-0">
+        <span class="ms text-white text-[42px]">school</span>
+        <span class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-white flex items-center justify-center shadow">
+          <span class="ms text-gold text-[16px]">verified</span>
+        </span>
+      </div>
+      <div>
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-gold">Makkah, Saudi Arabia</p>
+        <h1 class="text-2xl font-bold text-primary leading-tight">Umm Al-Qura University</h1>
+        <div class="flex items-center gap-3 mt-1">
+          <span class="text-sm text-muted">Workshop &amp; Research Portal</span>
+          <span class="h-px w-10 bg-primary/30"></span>
+        </div>
+      </div>
+    </div>
+
+    <span class="inline-block mt-10 text-[11px] font-semibold tracking-wider uppercase text-primary bg-primary/10 rounded-full px-3 py-1">Academic Portal</span>
+    <h2 class="mt-3 text-4xl lg:text-5xl font-bold leading-tight">Campus Event &amp; Workshop Portal</h2>
+    <p class="text-lg text-muted mt-4 max-w-lg">Discover workshops, book your seat in one click, and check in with your QR ticket.</p>
+
+    <div class="grid grid-cols-3 gap-3 mt-8 max-w-lg">
+      <div class="bg-white rounded-2xl p-4 text-center shadow-sm">
+        <span class="ms text-primary text-[26px]">event</span>
+        <p class="text-sm font-semibold mt-1 leading-tight">Browse Workshops</p>
+        <p class="text-xs text-muted">Live catalog</p>
+      </div>
+      <div class="bg-white rounded-2xl p-4 text-center shadow-sm">
+        <span class="ms text-primary text-[26px]">qr_code_2</span>
+        <p class="text-sm font-semibold mt-1 leading-tight">Instant QR Ticket</p>
+        <p class="text-xs text-muted">Digital pass</p>
+      </div>
+      <div class="bg-white rounded-2xl p-4 text-center shadow-sm">
+        <span class="ms text-primary text-[26px]">bolt</span>
+        <p class="text-sm font-semibold mt-1 leading-tight">Fast Check-in</p>
+        <p class="text-xs text-muted">Seamless scan</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap gap-3 mt-8">
+      <a href="/login.html" class="h-12 px-8 rounded-xl bg-primary hover:bg-primary-dark text-white font-semibold flex items-center justify-center gap-2 shadow-md transition">
+        Sign In <span class="ms text-[18px]">arrow_forward</span>
+      </a>
+      <a href="/register.html" class="h-12 px-8 rounded-xl border-2 border-primary/30 text-primary font-semibold flex items-center justify-center gap-2 hover:border-primary transition">
+        <span class="ms text-[18px]">person_add</span> Create Account
+      </a>
+    </div>
+  </section>
+
+  <!-- Right: hero image -->
+  <section class="relative h-80 lg:h-[520px] rounded-3xl overflow-hidden shadow-lg">
+    <img src="/images/workshop_hero_hall.jpg" alt="Workshop hall" class="w-full h-full object-cover">
+    <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+    <span class="absolute bottom-5 left-5 text-white text-sm flex items-center gap-1">
+      <span class="ms text-[18px]">verified</span> Deanship of Student Affairs
+    </span>
+  </section>
+</main>
+
+<p class="text-center text-[11px] tracking-wider uppercase text-muted/70 py-6">Kingdom of Saudi Arabia • Vision 2030 Education</p>
+</body>
+</html>
