@@ -20,6 +20,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
+import com.uqu.eventportal.exception.NotFoundException;
 
 @ExtendWith(MockitoExtension.class)
 class BookingServiceTest {
@@ -108,4 +109,125 @@ class BookingServiceTest {
 
         verify(bookingRepository, never()).save(any(Booking.class));
     }
+    @Test
+    void cancelConfirmedBookingShouldSetCancelledAndPromoteWaitlist() {
+        User user = mock(User.class);
+        when(user.getId()).thenReturn(1L);
+
+        Workshop workshop = mock(Workshop.class);
+        when(workshop.getId()).thenReturn(1L);
+
+        Booking booking = mock(Booking.class);
+        when(bookingRepository.findById(1L)).thenReturn(Optional.of(booking));
+        when(currentUser.get()).thenReturn(user);
+        when(booking.getUser()).thenReturn(user);
+        when(booking.getBookingStatus()).thenReturn(BookingStatus.CONFIRMED);
+        when(booking.getWorkshop()).thenReturn(workshop);
+
+        bookingService.cancel(1L);
+
+        verify(booking).setBookingStatus(BookingStatus.CANCELLED);
+        verify(bookingRepository).save(booking);
+        verify(waitlistService).promoteNext(1L);
+    }
+    @Test
+    void bookUnpublishedWorkshopShouldThrowException() {
+        Workshop workshop = mock(Workshop.class);
+        when(workshopRepository.findById(1L)).thenReturn(Optional.of(workshop));
+        when(workshop.getStatus()).thenReturn(WorkshopStatus.DRAFT);
+
+        assertThrows(BusinessRuleException.class,
+                () -> bookingService.book(1L));
+
+        verify(bookingRepository, never()).save(any(Booking.class));
+    }
+
+    @Test
+    void bookMissingWorkshopShouldThrowException() {
+        when(workshopRepository.findById(1L)).thenReturn(Optional.empty());
+
+        assertThrows(NotFoundException.class,
+                () -> bookingService.book(1L));
+    }
+
+    @Test
+    void cancelAnotherUsersBookingShouldThrowException() {
+        User owner = mock(User.class);
+        User current = mock(User.class);
+        when(owner.getId()).thenReturn(2L);
+        when(current.getId()).thenReturn(1L);
+
+        Booking booking = mock(Booking.class);
+        when(bookingRepository.findById(1L)).thenReturn(Optional.of(booking));
+        when(currentUser.get()).thenReturn(current);
+        when(booking.getUser()).thenReturn(owner);
+
+        assertThrows(BusinessRuleException.class,
+                () -> bookingService.cancel(1L));
+
+        verify(bookingRepository, never()).save(booking);
+        verify(waitlistService, never()).promoteNext(1L);
+    }
+
+    @Test
+    void cancelAlreadyCancelledBookingShouldThrowException() {
+        User user = mock(User.class);
+        when(user.getId()).thenReturn(1L);
+
+        Booking booking = mock(Booking.class);
+        when(bookingRepository.findById(1L)).thenReturn(Optional.of(booking));
+        when(currentUser.get()).thenReturn(user);
+        when(booking.getUser()).thenReturn(user);
+        when(booking.getBookingStatus()).thenReturn(BookingStatus.CANCELLED);
+
+        assertThrows(BusinessRuleException.class,
+                () -> bookingService.cancel(1L));
+
+        verify(bookingRepository, never()).save(booking);
+    }
+
+    @Test
+    void cancelWaitlistedBookingShouldNotPromoteNext() {
+        User user = mock(User.class);
+        when(user.getId()).thenReturn(1L);
+
+        Booking booking = mock(Booking.class);
+        when(bookingRepository.findById(1L)).thenReturn(Optional.of(booking));
+        when(currentUser.get()).thenReturn(user);
+        when(booking.getUser()).thenReturn(user);
+        when(booking.getBookingStatus()).thenReturn(BookingStatus.WAITLISTED);
+
+        bookingService.cancel(1L);
+
+        verify(booking).setBookingStatus(BookingStatus.CANCELLED);
+        verify(bookingRepository).save(booking);
+        verify(waitlistService, never()).promoteNext(1L);
+    }
+
+    @Test
+    void getMyBookingAnotherUsersBookingShouldThrowException() {
+        User owner = mock(User.class);
+        User current = mock(User.class);
+        when(owner.getId()).thenReturn(2L);
+        when(current.getId()).thenReturn(1L);
+
+        Booking booking = mock(Booking.class);
+        when(bookingRepository.findById(1L)).thenReturn(Optional.of(booking));
+        when(currentUser.get()).thenReturn(current);
+        when(booking.getUser()).thenReturn(owner);
+
+        assertThrows(BusinessRuleException.class,
+                () -> bookingService.getMyBooking(1L));
+    }
+
+    @Test
+    void getMissingBookingShouldThrowException() {
+        when(bookingRepository.findById(1L)).thenReturn(Optional.empty());
+
+        assertThrows(NotFoundException.class,
+                () -> bookingService.getMyBooking(1L));
+    }
+
+
 }
+

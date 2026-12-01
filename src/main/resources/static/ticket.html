@@ -3,33 +3,170 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My Ticket | Campus Event Portal</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="/css/style.css" rel="stylesheet">
+  <title>My QR Ticket | UQU Workshops</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL@20..48,400,0..1" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: {
+          colors: {
+            primary: '#2A6B6B',
+            'primary-dark': '#055353',
+            gold: '#B8935A',
+            surface: '#F8F9FF',
+            muted: '#3F4948'
+          },
+          fontFamily: { sans: ['DM Sans', 'sans-serif'] }
+        } } };
+  </script>
+
+  <style>
+    .ms {
+      font-family: 'Material Symbols Outlined';
+      font-weight: normal;
+      line-height: 1;
+      display: inline-block;
+    }
+
+    .alert-box:empty {
+      display: none;
+    }
+
+    .alert-danger {
+      display: block;
+      background: #FEF2F2;
+      color: #B91C1C;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+    }
+
+    .text-success {
+      color: #15803D;
+    }
+
+    .text-warning {
+      color: #A16207;
+    }
+  </style>
 </head>
-<body>
 
-<nav class="navbar navbar-expand px-3">
-  <a class="navbar-brand" href="/catalog.html">Campus Event Portal</a>
-  <div class="ms-auto"><a href="#" onclick="logout()">Logout</a></div>
-</nav>
+<body class="bg-surface font-sans text-gray-900 min-h-screen">
 
-<main class="container py-4">
-  <h2>My Ticket</h2>
-  <div id="alert" class="alert alert-box"></div>
+<!-- Top bar -->
+<header class="bg-white border-b sticky top-0 z-10">
+  <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+    <a href="/catalog.html" class="flex items-center gap-2 text-primary font-bold text-lg">
+      <span class="ms">school</span> UQU Workshops
+    </a>
 
-  <div id="ticket" class="card p-4 mt-3" style="display:none;">
-    <h4 id="workshopTitle"></h4>
-    <p><strong>Location:</strong> <span id="location"></span></p>
-    <p><strong>Start Time:</strong> <span id="startTime"></span></p>
-    <p><strong>Booking Status:</strong> <span id="status"></span></p>
+    <nav class="flex items-center gap-5 text-sm font-medium text-muted">
+      <a href="/catalog.html" class="hover:text-primary">Catalog</a>
+      <a href="/my-bookings.html" class="text-primary border-b-2 border-primary pb-1">My Bookings</a>
+      <button onclick="logout()" class="hover:text-primary">Sign Out</button>
+    </nav>
+  </div>
+</header>
 
-    <div class="text-center mt-3">
-      <img id="qrCode" alt="Booking QR Code"
-           style="width:300px; max-width:100%;">
-      <p class="mt-2">Show this QR code at check-in.</p>
+<main class="max-w-3xl mx-auto px-4 py-8">
+
+  <!-- Page heading -->
+  <section class="mb-6">
+    <p class="text-xs font-semibold text-gold uppercase tracking-wider">
+      Booking Details
+    </p>
+    <h1 class="text-2xl font-bold text-primary mt-1">
+      My QR Ticket
+    </h1>
+    <p class="text-sm text-muted mt-1">
+      Your workshop booking information and entry QR code.
+    </p>
+  </section>
+
+  <div id="alert" class="alert-box mb-4"></div>
+
+  <!-- Ticket -->
+  <div id="ticket" class="bg-white rounded-2xl shadow-sm overflow-hidden mt-4" style="display:none;">
+
+    <div class="bg-primary px-6 py-5 text-white">
+      <div class="flex items-center gap-2 text-sm text-white/80">
+        <span class="ms">confirmation_number</span>
+        Workshop Ticket
+      </div>
+
+      <h2 id="workshopTitle" class="text-xl font-bold mt-2"></h2>
+    </div>
+
+    <div class="p-6">
+
+      <!-- Workshop information -->
+      <div class="grid gap-5 sm:grid-cols-2">
+
+        <div class="flex items-start gap-3">
+          <span class="ms text-2xl text-gold">location_on</span>
+          <div>
+            <p class="text-xs text-muted font-medium">Location</p>
+            <p id="location" class="font-semibold text-gray-900 mt-1"></p>
+          </div>
+        </div>
+
+        <div class="flex items-start gap-3">
+          <span class="ms text-2xl text-gold">calendar_month</span>
+          <div>
+            <p class="text-xs text-muted font-medium">Start Time</p>
+            <p id="startTime" class="font-semibold text-gray-900 mt-1"></p>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="border-t border-dashed border-gray-200 my-6"></div>
+
+      <!-- Booking status -->
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-xs text-muted font-medium">Booking Status</p>
+          <p id="status" class="font-bold mt-1"></p>
+        </div>
+
+        <span class="ms text-3xl text-primary">verified</span>
+      </div>
+
+      <div class="border-t border-dashed border-gray-200 my-6"></div>
+
+      <!-- QR code -->
+      <div class="text-center">
+        <div class="inline-flex items-center justify-center bg-surface rounded-2xl p-4">
+          <img
+                  id="qrCode"
+                  alt="Booking QR Code"
+                  class="w-[250px] max-w-full"
+                  style="width:250px; max-width:100%;"
+          >
+        </div>
+
+        <h3 class="text-lg font-bold text-primary mt-4">
+          Your Entry QR Code
+        </h3>
+
+        <p class="text-sm text-muted mt-1">
+          Show this QR code at check-in.
+        </p>
+      </div>
+
     </div>
   </div>
+
+  <div class="text-center mt-6">
+    <a href="/my-bookings.html"
+       class="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:text-primary-dark">
+      <span class="ms">arrow_back</span>
+      Back to My Bookings
+    </a>
+  </div>
+
 </main>
 
 <script src="/js/api.js"></script>
@@ -56,16 +193,25 @@
       document.getElementById('location').textContent =
               booking.location;
 
+      const d = new Date(booking.startTime);
       document.getElementById('startTime').textContent =
-              booking.startTime;
+              d.toLocaleDateString('en-GB') + ' • ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+
+      const label = {
+        CONFIRMED: 'Confirmed',
+        WAITLISTED: 'Waitlisted',
+        CANCELLED: 'Cancelled'
+      };
 
       document.getElementById('status').textContent =
-              booking.status;
+              label[booking.status] || booking.status;
 
       if (booking.status === 'CONFIRMED') {
-        document.getElementById('status').className = 'text-success';
+        document.getElementById('status').className =
+                'font-bold mt-1 text-success';
       } else if (booking.status === 'WAITLISTED') {
-        document.getElementById('status').className = 'text-warning';
+        document.getElementById('status').className =
+                'font-bold mt-1 text-warning';
       }
 
       document.getElementById('qrCode').src =
