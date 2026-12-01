@@ -7,6 +7,8 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.nio.charset.StandardCharsets;
+
 /** Owner: Mashael — coordinator only. */
 @RestController
 @RequestMapping("/api/reports")
@@ -27,7 +29,7 @@ public class ReportController {
     public ResponseEntity<String> csv(@PathVariable Long workshopId) {
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=attendance-" + workshopId + ".csv")
-                .contentType(new MediaType("text", "csv"))
-                .body(reportService.attendanceCsv(workshopId));
+                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .body("\uFEFF" + reportService.attendanceCsv(workshopId));
     }
 }
