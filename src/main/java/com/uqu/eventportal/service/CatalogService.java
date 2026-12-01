@@ -1,6 +1,10 @@
 package com.uqu.eventportal.service;
 
 import com.uqu.eventportal.dto.WorkshopResponse;
+import com.uqu.eventportal.entity.BookingStatus;
+import com.uqu.eventportal.entity.Workshop;
+import com.uqu.eventportal.entity.WorkshopStatus;
+import com.uqu.eventportal.exception.NotFoundException;
 import com.uqu.eventportal.repository.BookingRepository;
 import com.uqu.eventportal.repository.WorkshopRepository;
 import org.springframework.stereotype.Service;
@@ -20,19 +24,35 @@ public class CatalogService {
         this.bookingRepository = bookingRepository;
     }
 
-    /**
-     * TODO (Durar):
-     * 1. get PUBLISHED workshops (workshopRepository.findByStatusOrderByStartTimeAsc)
-     * 2. filter by search (title contains, ignore case), department, date — any of them can be null
-     * 3. for each: confirmed = bookingRepository.countByWorkshopIdAndBookingStatus(id, CONFIRMED)
-     * 4. return WorkshopResponse.from(w, confirmed)
-     */
+    /** Published workshops, filtered by title keyword, department and date (each filter is optional). */
     public List<WorkshopResponse> search(String search, String department, LocalDate date) {
-        throw new UnsupportedOperationException("TODO");
+        return workshopRepository.findByStatusOrderByStartTimeAsc(WorkshopStatus.PUBLISHED)
+                .stream()
+                .filter(w -> isBlank(search)
+                        || w.getTitle().toLowerCase().contains(search.trim().toLowerCase()))
+                .filter(w -> isBlank(department)
+                        || department.equalsIgnoreCase(w.getDepartment()))
+                .filter(w -> date == null
+                        || w.getStartTime().toLocalDate().equals(date))
+                .map(this::toResponse)
+                .toList();
     }
 
-    /** TODO (Durar): one workshop with seats remaining, NotFoundException if missing or not published. */
+    /** One published workshop with its remaining seats. */
     public WorkshopResponse details(Long id) {
-        throw new UnsupportedOperationException("TODO");
+        Workshop workshop = workshopRepository.findById(id)
+                .filter(w -> w.getStatus() == WorkshopStatus.PUBLISHED)
+                .orElseThrow(() -> new NotFoundException("Workshop not found"));
+        return toResponse(workshop);
+    }
+
+    /** Counts CONFIRMED bookings so the response can show seats remaining. */
+    private WorkshopResponse toResponse(Workshop w) {
+        long confirmed = bookingRepository.countByWorkshopIdAndBookingStatus(w.getId(), BookingStatus.CONFIRMED);
+        return WorkshopResponse.from(w, confirmed);
+    }
+
+    private boolean isBlank(String s) {
+        return s == null || s.isBlank();
     }
 }
