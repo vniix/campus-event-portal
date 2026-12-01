@@ -3,29 +3,274 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Check-in Scanner | Campus Event Portal</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="/css/style.css" rel="stylesheet">
+  <title>Gate Scanner | UQU Workshops</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL@20..48,400,0..1" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script>
+    tailwind.config = { theme: { extend: {
+          colors: { primary: '#2A6B6B', 'primary-dark': '#055353', gold: '#B8935A', surface: '#F8F9FF', muted: '#3F4948',
+            success: '#2E7D32', danger: '#BA1A1A' },
+          fontFamily: { sans: ['DM Sans', 'sans-serif'] }
+        } } };
+  </script>
+  <style>
+    .ms{font-family:'Material Symbols Outlined';font-weight:normal;line-height:1;display:inline-block}
+    #reader video{border-radius:16px;object-fit:cover}
+  </style>
 </head>
-<body>
-<!-- Owner: Mashael -->
-<nav class="navbar navbar-expand px-3">
-  <a class="navbar-brand" href="/catalog.html">Campus Event Portal</a>
-  <div class="ms-auto"><a href="#" onclick="logout()">Logout</a></div>
-</nav>
+<body class="bg-surface font-sans text-gray-900 min-h-screen">
+<!-- Owner: Mashael — F-05 QR Gate Check-in (screens 15–18) -->
 
-<main class="container py-4">
-  <h2>Check-in Scanner</h2>
-  <div id="alert" class="alert alert-box"></div>
+<!-- Top bar (same as other coordinator pages) -->
+<header class="bg-white border-b sticky top-0 z-10">
+  <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+    <a href="/coordinator-workshops.html" class="flex items-center gap-2 text-primary font-bold text-lg">
+      <span class="ms">school</span> UQU Workshops
+    </a>
+    <nav class="flex items-center gap-5 text-sm font-medium text-muted">
+      <a href="/coordinator-workshops.html" class="hover:text-primary">Workshops</a>
+      <a href="/scanner.html" class="text-primary border-b-2 border-primary pb-1">Scanner</a>
+      <a id="reportLink" href="/report.html" class="hover:text-primary">Reports</a>
+      <a href="/profile.html" class="hover:text-primary">Profile</a>
+      <button onclick="logout()" class="hover:text-primary">Sign Out</button>
+    </nav>
+  </div>
+</header>
 
-  <!-- TODO (Mashael): html5-qrcode camera reader -> on scan api('/api/check-in/verify','POST',{qrCodeHash, workshopId}) -> big green ADMITTED / red NOT FOUND / orange ALREADY CHECKED IN -->
+<main class="max-w-6xl mx-auto px-4 py-6">
 
+  <div id="alert" class="hidden mb-4 rounded-xl bg-red-50 text-red-700 px-4 py-3 text-sm"></div>
+
+  <!-- ================= SCAN VIEW (screen 15) ================= -->
+  <section id="scanView">
+    <!-- Coordinator + workshop picker -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+          <span class="ms">badge</span>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-gold uppercase tracking-wider">Coordinator</p>
+          <p id="coordName" class="font-bold">—</p>
+        </div>
+      </div>
+      <select id="workshopSelect"
+              class="bg-white rounded-xl px-4 h-11 shadow-sm text-sm font-medium outline-none sm:w-72"></select>
+    </div>
+
+    <div class="grid gap-5 lg:grid-cols-5">
+      <!-- Camera card -->
+      <div class="lg:col-span-3 rounded-2xl bg-gray-900 p-5 text-white shadow-lg">
+        <p id="cameraStatus" class="text-center text-xs font-semibold tracking-wider uppercase mb-4">
+          <span class="inline-block w-2 h-2 rounded-full bg-gray-400 mr-1"></span> Starting camera...
+        </p>
+        <div id="reader" class="mx-auto max-w-sm rounded-2xl overflow-hidden bg-black/40 min-h-[260px]"></div>
+        <p class="text-center mt-4 font-medium">Point the camera at the student's QR ticket</p>
+        <p class="text-center text-xs text-gray-400">The ticket is checked automatically</p>
+      </div>
+
+      <!-- Right column -->
+      <div class="lg:col-span-2 flex flex-col gap-5">
+        <!-- Workshop info -->
+        <div class="bg-white rounded-2xl shadow-sm p-5">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-xs font-semibold text-gold uppercase tracking-wider">Umm Al-Qura University</p>
+              <h2 id="wTitle" class="text-xl font-bold">No workshop selected</h2>
+            </div>
+            <span id="wCount" class="shrink-0 rounded-full bg-primary text-white text-sm font-semibold px-3 py-1">0 / 0</span>
+          </div>
+          <div class="border-t mt-4 pt-3 flex justify-between text-sm text-muted">
+            <span class="flex items-center gap-1"><span class="ms text-base">location_on</span><span id="wLocation">—</span></span>
+            <span class="flex items-center gap-1 text-gold"><span class="ms text-base">how_to_reg</span><span id="wAttended">0 checked in</span></span>
+          </div>
+        </div>
+
+        <!-- Manual key (backup if the camera does not work) -->
+        <div class="bg-white rounded-2xl shadow-sm p-5">
+          <h3 class="font-bold">Manual Key</h3>
+          <p class="text-sm text-muted mb-3">Type the ticket code if the camera cannot read it.</p>
+          <form id="manualForm" class="flex gap-2">
+            <input id="manualCode" type="text" placeholder="Ticket code"
+                   class="flex-1 min-w-0 rounded-xl border px-3 h-11 text-sm outline-none focus:border-primary">
+            <button class="rounded-xl bg-primary hover:bg-primary-dark text-white px-4 text-sm font-semibold">Verify</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= RESULT VIEW (screens 16, 17, 18) ================= -->
+  <section id="resultView" class="hidden max-w-md mx-auto text-center py-4">
+    <p class="text-xs font-semibold text-muted uppercase tracking-wider mb-4">Scan Result</p>
+    <div id="rCircle" class="w-28 h-28 mx-auto rounded-full flex items-center justify-center shadow-lg">
+      <span id="rIcon" class="ms text-white text-6xl">check</span>
+    </div>
+    <h1 id="rTitle" class="text-2xl font-bold mt-5">Entry Confirmed</h1>
+    <p id="rSubtitle" class="text-sm text-muted mb-5">Seat assigned &amp; attendance registered</p>
+
+    <div class="bg-white rounded-2xl shadow-sm p-4 text-left divide-y">
+      <div class="flex justify-between items-center py-3">
+        <span class="flex items-center gap-2 text-sm text-muted"><span class="ms">person</span> Student</span>
+        <span id="rStudent" class="font-semibold">—</span>
+      </div>
+      <div class="flex justify-between items-center py-3">
+        <span class="flex items-center gap-2 text-sm text-muted"><span class="ms">school</span> Workshop</span>
+        <span id="rWorkshop" class="font-semibold">—</span>
+      </div>
+      <div class="flex justify-between items-center py-3">
+        <span class="flex items-center gap-2 text-sm text-muted"><span class="ms">schedule</span> Time</span>
+        <span id="rTime" class="font-semibold">—</span>
+      </div>
+    </div>
+
+    <button id="nextBtn" class="mt-6 w-full rounded-xl bg-primary hover:bg-primary-dark text-white h-12 font-semibold flex items-center justify-center gap-2">
+      <span class="ms">qr_code_scanner</span> Next Scan
+    </button>
+  </section>
 </main>
 
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="/js/api.js"></script>
 <script>
-  // TODO (Mashael): page logic here
+  // How each result from CheckInService looks (green = in, gold = warning, red = refused)
+  const RESULTS = {
+    ADMITTED:           { color: '#2E7D32', icon: 'check',         title: 'Entry Confirmed',        subtitle: 'Seat assigned & attendance registered' },
+    ALREADY_CHECKED_IN: { color: '#B8935A', icon: 'priority_high', title: 'Already Checked In',     subtitle: 'This ticket was already scanned' },
+    NOT_CONFIRMED:      { color: '#B8935A', icon: 'hourglass_top', title: 'Booking Not Confirmed',  subtitle: 'This booking is waitlisted or cancelled' },
+    WRONG_WORKSHOP:     { color: '#BA1A1A', icon: 'close',         title: 'Wrong Workshop',         subtitle: 'This ticket is for another workshop' },
+    NOT_FOUND:          { color: '#BA1A1A', icon: 'close',         title: 'No Registration Found',  subtitle: 'This student is not registered for this workshop' }
+  };
+
+  let workshops = [];
+  let currentId = new URLSearchParams(location.search).get('id');
+  currentId = currentId ? Number(currentId) : null;
+  let qr = null;       // the html5-qrcode camera object
+  let busy = false;    // true while a ticket is being verified (stops double scans)
+
+  // ---------- Start ----------
+  async function init() {
+    const me = await api('/api/auth/me');
+    if (!me) return;                                   // not logged in: api() already went to login
+    if (me.role !== 'COORDINATOR') { location.href = '/catalog.html'; return; }
+    document.getElementById('coordName').textContent = me.fullName;
+
+    try {
+      workshops = await api('/api/workshops/mine') || [];
+    } catch (e) {
+      showError('Could not load your workshops: ' + e.message);
+    }
+    fillWorkshopSelect();
+    await refreshWorkshopCard();
+    startCamera();
+  }
+
+  function fillWorkshopSelect() {
+    const select = document.getElementById('workshopSelect');
+    select.innerHTML = '';
+    if (workshops.length === 0) {
+      select.add(new Option('No workshops yet', ''));
+      return;
+    }
+    workshops.forEach(w => select.add(new Option(w.title, w.id)));
+    if (!currentId || !workshops.some(w => w.id === currentId)) currentId = workshops[0].id;
+    select.value = currentId;
+    select.onchange = () => { currentId = Number(select.value); refreshWorkshopCard(); };
+  }
+
+  // Workshop card on the right: title, place, registered / capacity, checked-in count (from ReportService)
+  async function refreshWorkshopCard() {
+    const w = workshops.find(x => x.id === currentId);
+    document.getElementById('reportLink').href = currentId ? '/report.html?id=' + currentId : '/report.html';
+    if (!w) return;
+    document.getElementById('wTitle').textContent = w.title;
+    document.getElementById('wLocation').textContent = w.location || '—';
+    document.getElementById('wCount').textContent = (w.maxCapacity - w.seatsRemaining) + ' / ' + w.maxCapacity;
+    try {
+      const report = await api('/api/reports/' + currentId);
+      document.getElementById('wAttended').textContent = report.attended + ' checked in';
+    } catch (e) { /* report not available yet: keep the default text */ }
+  }
+
+  // ---------- Camera ----------
+  async function startCamera() {
+    const status = document.getElementById('cameraStatus');
+    if (!qr) qr = new Html5Qrcode('reader');
+    if (qr.isScanning) return;
+    try {
+      await qr.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 220, height: 220 } }, onScan, () => {});
+      status.innerHTML = '<span class="inline-block w-2 h-2 rounded-full bg-green-500 mr-1"></span> Camera active';
+    } catch (e) {
+      status.innerHTML = '<span class="inline-block w-2 h-2 rounded-full bg-red-500 mr-1"></span> Camera not available — use Manual Key';
+    }
+  }
+
+  async function onScan(text) {
+    if (busy) return;           // ignore extra reads of the same QR
+    busy = true;
+    try { await qr.stop(); } catch (e) {}
+    verify(text);
+  }
+
+  // ---------- Verify (calls CheckInService.verify) ----------
+  async function verify(code) {
+    code = (code || '').trim();
+    if (!code) { showError('Please enter a ticket code.'); busy = false; return; }
+    try {
+      const res = await api('/api/check-in/verify', 'POST', { qrCodeHash: code, workshopId: currentId });
+      showResult(res);
+    } catch (e) {
+      showError(e.message);
+      busy = false;
+      startCamera();
+    }
+  }
+
+  function showResult(res) {
+    const look = RESULTS[res.result] || RESULTS.NOT_FOUND;
+    const selected = workshops.find(w => w.id === currentId);
+    document.getElementById('rCircle').style.background = look.color;
+    document.getElementById('rIcon').textContent = look.icon;
+    document.getElementById('rTitle').textContent = look.title;
+    document.getElementById('rSubtitle').textContent = res.result === 'NOT_CONFIRMED' ? res.message : look.subtitle;
+    document.getElementById('rStudent').textContent = res.studentName || 'Unknown';
+    document.getElementById('rWorkshop').textContent = res.workshopTitle || (selected ? selected.title : '—');
+    document.getElementById('rTime').textContent =
+            new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+
+    document.getElementById('scanView').classList.add('hidden');
+    document.getElementById('resultView').classList.remove('hidden');
+    hideError();
+  }
+
+  function nextScan() {
+    document.getElementById('resultView').classList.add('hidden');
+    document.getElementById('scanView').classList.remove('hidden');
+    document.getElementById('manualCode').value = '';
+    busy = false;
+    refreshWorkshopCard();
+    startCamera();
+  }
+
+  // ---------- Small helpers ----------
+  function showError(msg) {
+    const box = document.getElementById('alert');
+    box.textContent = msg;
+    box.classList.remove('hidden');
+  }
+  function hideError() { document.getElementById('alert').classList.add('hidden'); }
+
+  document.getElementById('manualForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (busy) return;
+    busy = true;
+    if (qr && qr.isScanning) { try { await qr.stop(); } catch (err) {} }
+    verify(document.getElementById('manualCode').value);
+  });
+  document.getElementById('nextBtn').addEventListener('click', nextScan);
+
+  init();
 </script>
 </body>
 </html>
