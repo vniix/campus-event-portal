@@ -193,16 +193,25 @@
       document.getElementById('location').textContent =
               booking.location;
 
+      const d = new Date(booking.startTime);
       document.getElementById('startTime').textContent =
-              booking.startTime;
+              d.toLocaleDateString('en-GB') + ' • ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+
+      const label = {
+        CONFIRMED: 'Confirmed',
+        WAITLISTED: 'Waitlisted',
+        CANCELLED: 'Cancelled'
+      };
 
       document.getElementById('status').textContent =
-              booking.status;
+              label[booking.status] || booking.status;
 
       if (booking.status === 'CONFIRMED') {
-        document.getElementById('status').className = 'text-success';
+        document.getElementById('status').className =
+                'font-bold mt-1 text-success';
       } else if (booking.status === 'WAITLISTED') {
-        document.getElementById('status').className = 'text-warning';
+        document.getElementById('status').className =
+                'font-bold mt-1 text-warning';
       }
 
       document.getElementById('qrCode').src =
