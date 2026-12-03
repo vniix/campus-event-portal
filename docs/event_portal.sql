@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 03, 2026 at 03:19 PM
+-- Generation Time: Dec 03, 2026 at 10:54 PM
 -- Server version: 10.11.16-MariaDB
 -- PHP Version: 8.3.36
 
@@ -101,8 +101,8 @@ CREATE TABLE `workshops` (
 
 INSERT INTO `workshops` (`workshop_id`, `department`, `description`, `end_time`, `location`, `max_capacity`, `start_time`, `status`, `title`, `coordinator_id`) VALUES
 (3, 'Design', 'Learn the basics of user interface and user experience design.', '2026-12-10 12:00:00.000000', 'Building 12, Hall A', 30, '2026-12-10 10:00:00.000000', 'PUBLISHED', 'UI/UX Design Basics', 1),
-(4, 'Programming', 'Hands-on introduction to Python for data analysis.', '2026-12-12 12:00:00.000000', 'Lab 3, Building 8', 30, '2026-12-12 10:00:00.000000', 'PUBLISHED', 'Python for Data Science', 1),
-(5, 'Academic', 'How to write and structure an academic paper.', '2026-12-14 12:00:00.000000', 'Library Hall', 2, '2026-12-14 10:00:00.000000', 'PUBLISHED', 'Research Writing Skills', 1),
+(4, 'Computer Science', 'Hands-on introduction to Python for data analysis.', '2026-12-12 12:00:00.000000', 'Lab 3, Building 8', 30, '2026-12-12 10:00:00.000000', 'PUBLISHED', 'Python for Data Science', 1),
+(5, 'Research', 'How to write and structure an academic paper.', '2026-12-14 12:00:00.000000', 'Library Hall', 2, '2026-12-14 10:00:00.000000', 'PUBLISHED', 'Research Writing Skills', 1),
 (6, 'Computer Science', 'How machine learning is used in healthcare research.', '2026-12-16 12:00:00.000000', 'Innovation Hall C', 30, '2026-12-16 10:00:00.000000', 'PUBLISHED', 'AI & ML in Healthcare Research', 1);
 
 --
