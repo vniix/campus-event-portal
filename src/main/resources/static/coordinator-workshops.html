@@ -3,29 +3,363 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My Workshops | Campus Event Portal</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="/css/style.css" rel="stylesheet">
+  <title>My Workshops | UQU Workshops</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL@20..48,400,0..1" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: {
+          colors: { primary: '#2A6B6B', 'primary-dark': '#055353', gold: '#B8935A', surface: '#F8F9FF', muted: '#3F4948' },
+          fontFamily: { sans: ['DM Sans', 'sans-serif'] }
+        } } };
+  </script>
+  <style>
+    .ms{font-family:'Material Symbols Outlined';font-weight:normal;line-height:1;display:inline-block}
+  </style>
 </head>
-<body>
-<!-- Owner: Lana Qassem -->
-<nav class="navbar navbar-expand px-3">
-  <a class="navbar-brand" href="/catalog.html">Campus Event Portal</a>
-  <div class="ms-auto"><a href="#" onclick="logout()">Logout</a></div>
-</nav>
+<body class="bg-surface font-sans text-gray-900 min-h-screen">
+<!-- Owner: Lana Qassem — F-02 Event Management (coordinator) -->
 
-<main class="container py-4">
-  <h2>My Workshops</h2>
-  <div id="alert" class="alert alert-box"></div>
+<header class="bg-white border-b sticky top-0 z-10">
+  <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+    <a href="/coordinator-workshops.html" class="flex items-center gap-2 text-primary font-bold text-lg">
+      <span class="ms">school</span> UQU Workshops
+    </a>
+    <nav class="flex items-center gap-5 text-sm font-medium text-muted">
+      <a href="/coordinator-workshops.html" class="text-primary border-b-2 border-primary pb-1">Workshops</a>
+      <a href="/scanner.html" class="hover:text-primary">Scanner</a>
+      <a href="/report.html" class="hover:text-primary">Reports</a>
+      <a href="/profile.html" class="hover:text-primary">Profile</a>
+      <button onclick="logout()" class="hover:text-primary">Sign Out</button>
+    </nav>
+  </div>
+</header>
 
-  <!-- TODO (Lana Qassem): list api('/api/workshops/mine'), form to create/edit (POST/PUT /api/workshops), Publish button (PATCH /api/workshops/{id}/publish), links to scanner and report -->
+<main class="max-w-6xl mx-auto px-4 py-6">
 
+  <div id="alert" class="hidden mb-4 rounded-xl px-4 py-3 text-sm"></div>
+
+  <!-- ================= LIST VIEW ================= -->
+  <section id="listView">
+    <div class="rounded-2xl bg-primary/10 p-5 mb-5 flex items-center justify-between flex-wrap gap-3">
+      <div>
+        <p class="text-xs font-semibold text-gold uppercase tracking-wider">Coordinator Console</p>
+        <h1 class="text-2xl font-bold text-primary">My Workshops</h1>
+        <p class="text-sm text-muted">Create sessions, set seat limits and publish them to students.</p>
+      </div>
+      <button onclick="showForm()" class="bg-primary text-white font-semibold rounded-xl px-5 h-11 flex items-center gap-2">
+        <span class="ms">add</span> New Workshop
+      </button>
+    </div>
+
+    <!-- Counters -->
+    <div class="grid grid-cols-3 gap-3 mb-5">
+      <div class="bg-white rounded-2xl p-4 shadow-sm">
+        <span class="ms text-primary">event_available</span>
+        <p id="publishedCount" class="text-2xl font-bold">0</p>
+        <p class="text-sm text-muted">Published</p>
+      </div>
+      <div class="bg-white rounded-2xl p-4 shadow-sm">
+        <span class="ms text-primary">edit_note</span>
+        <p id="draftCount" class="text-2xl font-bold">0</p>
+        <p class="text-sm text-muted">Drafts</p>
+      </div>
+      <div class="bg-white rounded-2xl p-4 shadow-sm">
+        <span class="ms text-primary">groups</span>
+        <p id="regCount" class="text-2xl font-bold">0</p>
+        <p class="text-sm text-muted">Registrations</p>
+      </div>
+    </div>
+
+    <!-- Workshop cards -->
+    <div id="workshops" class="grid gap-4 md:grid-cols-2"></div>
+
+    <div id="empty" class="hidden text-center py-16 text-muted">
+      <span class="ms text-5xl text-gray-300">event_busy</span>
+      <p class="mt-2">You have no workshops yet. Click "New Workshop" to create one.</p>
+    </div>
+  </section>
+
+  <!-- ================= FORM VIEW ================= -->
+  <section id="formView" class="hidden max-w-2xl mx-auto">
+    <p class="text-xs font-semibold text-gold uppercase tracking-wider">New Session</p>
+    <h1 id="formTitle" class="text-2xl font-bold text-primary mb-4">Create Workshop</h1>
+
+    <div class="bg-white rounded-2xl shadow-sm p-6 space-y-4">
+
+      <div>
+        <label class="block text-sm font-semibold mb-1">Workshop Title</label>
+        <input id="title" type="text" placeholder="e.g. Introduction to Cloud Computing"
+               class="w-full rounded-xl bg-blue-50 px-4 h-12 outline-none border border-transparent">
+        <p id="titleError" class="hidden text-xs text-red-600 mt-1">Title is required</p>
+      </div>
+
+      <div>
+        <label class="block text-sm font-semibold mb-1">Description</label>
+        <textarea id="description" rows="3" placeholder="What will students learn?"
+                  class="w-full rounded-xl bg-blue-50 px-4 py-3 outline-none"></textarea>
+      </div>
+
+      <div>
+        <label class="block text-sm font-semibold mb-1">Department</label>
+        <select id="department" class="w-full rounded-xl bg-blue-50 px-4 h-12 outline-none">
+          <option>Computer Science</option>
+          <option>Design</option>
+          <option>Programming</option>
+          <option>Academic</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-sm font-semibold mb-1">Location</label>
+        <input id="location" type="text" placeholder="e.g. Building 12, Hall A"
+               class="w-full rounded-xl bg-blue-50 px-4 h-12 outline-none border border-transparent">
+        <p id="locationError" class="hidden text-xs text-red-600 mt-1">Location is required</p>
+      </div>
+
+      <div class="grid grid-cols-3 gap-3">
+        <div>
+          <label class="block text-sm font-semibold mb-1">Date</label>
+          <input id="date" type="date" class="w-full rounded-xl bg-blue-50 px-3 h-12 outline-none border border-transparent">
+          <p id="dateError" class="hidden text-xs text-red-600 mt-1">Choose a date</p>
+        </div>
+        <div>
+          <label class="block text-sm font-semibold mb-1">Start Time</label>
+          <input id="startTime" type="time" value="10:00" class="w-full rounded-xl bg-blue-50 px-3 h-12 outline-none">
+        </div>
+        <div>
+          <label class="block text-sm font-semibold mb-1">End Time</label>
+          <input id="endTime" type="time" value="12:00" class="w-full rounded-xl bg-blue-50 px-3 h-12 outline-none">
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-sm font-semibold mb-1">Seat Capacity</label>
+        <input id="capacity" type="number" min="1" max="500" value="30"
+               class="w-full rounded-xl bg-blue-50 px-4 h-12 outline-none">
+        <p class="text-xs text-muted mt-1">Registration closes automatically when seats are full; extra students join the waitlist.</p>
+      </div>
+
+      <div class="flex justify-end items-center gap-3 pt-2">
+        <button onclick="showList()" class="font-semibold text-muted px-4 h-11">Cancel</button>
+        <button onclick="save(false)" class="border-2 border-primary/30 text-primary font-semibold rounded-xl px-5 h-11">Save as Draft</button>
+        <button onclick="save(true)" class="bg-primary text-white font-semibold rounded-xl px-5 h-11">Publish</button>
+      </div>
+    </div>
+  </section>
 </main>
-
 
 <script src="/js/api.js"></script>
 <script>
-  // TODO (Lana Qassem): page logic here
+  // images by department (same idea as the catalog page)
+  const IMAGES = {
+    'Computer Science': 'workshop_ai_health.jpg',
+    'Design': 'workshop_uiux.jpg',
+    'Programming': 'workshop_python.jpg',
+    'Academic': 'workshop_research.jpg'
+  };
+
+  let editingId = null; // null = creating a new workshop, otherwise the id we are editing
+  let myList = [];      // the workshops loaded from the server
+
+  // Escape text before putting it in HTML (prevents HTML injection)
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function formatDate(iso) {
+    const d = new Date(iso);
+    return d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' }) +
+            ' • ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  }
+
+  function showMessage(text, type) {
+    const box = document.getElementById('alert');
+    box.textContent = text;
+    box.className = 'mb-4 rounded-xl px-4 py-3 text-sm ' +
+            (type === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700');
+  }
+
+  function hideMessage() {
+    document.getElementById('alert').className = 'hidden';
+  }
+
+  // ---------- LIST ----------
+  async function loadWorkshops() {
+    try {
+      myList = await api('/api/workshops/mine');
+      renderList();
+    } catch (e) {
+      showMessage(e.message, 'error');
+    }
+  }
+
+  function renderList() {
+    let published = 0, drafts = 0, registrations = 0;
+    let html = '';
+
+    for (const w of myList) {
+      const booked = w.maxCapacity - w.seatsRemaining; // confirmed seats
+      if (w.status === 'PUBLISHED') published++;
+      if (w.status === 'DRAFT') drafts++;
+      registrations += booked;
+
+      const full = w.status === 'PUBLISHED' && w.seatsRemaining === 0;
+      const percent = Math.round((booked / w.maxCapacity) * 100);
+      const img = IMAGES[w.department] || 'workshop_hero_hall.jpg';
+
+      let badge = '<span class="text-xs font-semibold px-3 py-1 rounded-full bg-primary/10 text-primary">Published</span>';
+      if (w.status === 'DRAFT') badge = '<span class="text-xs font-semibold px-3 py-1 rounded-full bg-gray-100 text-gray-600">Draft</span>';
+      if (full) badge = '<span class="text-xs font-semibold px-3 py-1 rounded-full bg-amber-100 text-amber-800">Full</span>';
+
+      // Draft workshops get a Publish button; published ones get Check-in
+      let lastButton = '<a href="/scanner.html?id=' + w.id + '" class="flex-1 text-center bg-primary text-white font-semibold rounded-xl h-10 leading-10 text-sm">Check-in</a>';
+      if (w.status === 'DRAFT') {
+        lastButton = '<button onclick="publishWorkshop(' + w.id + ')" class="flex-1 bg-primary text-white font-semibold rounded-xl h-10 text-sm">Publish</button>';
+      }
+
+      html += '<div class="bg-white rounded-2xl shadow-sm p-4">' +
+              '<div class="flex gap-3">' +
+              '<img src="/images/' + img + '" alt="" class="w-20 h-20 rounded-xl object-cover">' +
+              '<div class="flex-1">' +
+              '<div class="flex items-center gap-2 mb-1">' + badge +
+              '<span class="text-xs text-muted">' + esc(w.department) + '</span></div>' +
+              '<h3 class="text-lg font-semibold text-primary leading-tight">' + esc(w.title) + '</h3>' +
+              '<p class="text-sm text-muted">' + formatDate(w.startTime) + '</p>' +
+              '</div>' +
+              '</div>' +
+              '<div class="flex items-center justify-between text-sm mt-3">' +
+              '<span class="text-muted flex items-center gap-1"><span class="ms text-base">location_on</span>' + esc(w.location) + '</span>' +
+              '<span class="font-semibold">' + booked + ' / ' + w.maxCapacity + ' seats</span>' +
+              '</div>' +
+              '<div class="h-2 rounded-full bg-blue-50 mt-2 overflow-hidden">' +
+              '<div class="h-2 rounded-full ' + (full ? 'bg-gold' : 'bg-primary') + '" style="width:' + percent + '%"></div>' +
+              '</div>' +
+              '<div class="flex gap-2 mt-3">' +
+              '<button onclick="editWorkshop(' + w.id + ')" class="flex-1 border border-gray-200 text-primary font-semibold rounded-xl h-10 text-sm">Edit</button>' +
+              '<a href="/report.html?id=' + w.id + '" class="flex-1 text-center border border-gray-200 text-primary font-semibold rounded-xl h-10 leading-10 text-sm">Report</a>' +
+              lastButton +
+              '</div>' +
+              '</div>';
+    }
+
+    document.getElementById('workshops').innerHTML = html;
+    document.getElementById('empty').classList.toggle('hidden', myList.length > 0);
+    document.getElementById('publishedCount').textContent = published;
+    document.getElementById('draftCount').textContent = drafts;
+    document.getElementById('regCount').textContent = registrations;
+  }
+
+  async function publishWorkshop(id) {
+    try {
+      await api('/api/workshops/' + id + '/publish', 'PATCH');
+      showMessage('Workshop published successfully', 'success');
+      loadWorkshops();
+    } catch (e) {
+      showMessage(e.message, 'error');
+    }
+  }
+
+  // ---------- FORM ----------
+  function clearErrors() {
+    ['title', 'location', 'date'].forEach(function (f) {
+      document.getElementById(f + 'Error').classList.add('hidden');
+    });
+  }
+
+  function showForm() {
+    editingId = null;
+    hideMessage();
+    clearErrors();
+    document.getElementById('formTitle').textContent = 'Create Workshop';
+    document.getElementById('title').value = '';
+    document.getElementById('description').value = '';
+    document.getElementById('department').value = 'Computer Science';
+    document.getElementById('location').value = '';
+    document.getElementById('date').value = '';
+    document.getElementById('startTime').value = '10:00';
+    document.getElementById('endTime').value = '12:00';
+    document.getElementById('capacity').value = 30;
+    document.getElementById('listView').classList.add('hidden');
+    document.getElementById('formView').classList.remove('hidden');
+  }
+
+  function editWorkshop(id) {
+    const w = myList.find(function (x) { return x.id === id; });
+    if (!w) return;
+    showForm();
+    editingId = id;
+    document.getElementById('formTitle').textContent = 'Edit Workshop';
+    document.getElementById('title').value = w.title;
+    document.getElementById('description').value = w.description || '';
+    document.getElementById('department').value = w.department || 'Computer Science';
+    document.getElementById('location').value = w.location;
+    // startTime looks like 2026-12-17T10:00:00
+    document.getElementById('date').value = w.startTime.substring(0, 10);
+    document.getElementById('startTime').value = w.startTime.substring(11, 16);
+    document.getElementById('endTime').value = w.endTime.substring(11, 16);
+    document.getElementById('capacity').value = w.maxCapacity;
+  }
+
+  function showList() {
+    hideMessage();
+    document.getElementById('formView').classList.add('hidden');
+    document.getElementById('listView').classList.remove('hidden');
+  }
+
+  // Check the form before sending it to the server
+  function validateForm() {
+    clearErrors();
+    let ok = true;
+    const fields = [['title', 'title'], ['location', 'location'], ['date', 'date']];
+    fields.forEach(function (f) {
+      const input = document.getElementById(f[0]);
+      const empty = input.value.trim() === '';
+      document.getElementById(f[1] + 'Error').classList.toggle('hidden', !empty);
+      input.classList.toggle('border-red-300', empty);
+      if (empty) ok = false;
+    });
+    return ok;
+  }
+
+  // publishNow = true  -> save then publish
+  // publishNow = false -> save as draft
+  async function save(publishNow) {
+    hideMessage();
+    if (!validateForm()) return;
+
+    const date = document.getElementById('date').value;
+    const body = {
+      title: document.getElementById('title').value.trim(),
+      description: document.getElementById('description').value.trim(),
+      department: document.getElementById('department').value,
+      location: document.getElementById('location').value.trim(),
+      startTime: date + 'T' + document.getElementById('startTime').value + ':00',
+      endTime: date + 'T' + document.getElementById('endTime').value + ':00',
+      maxCapacity: parseInt(document.getElementById('capacity').value, 10)
+    };
+
+    try {
+      let saved;
+      if (editingId === null) {
+        saved = await api('/api/workshops', 'POST', body);
+      } else {
+        saved = await api('/api/workshops/' + editingId, 'PUT', body);
+      }
+      if (publishNow) {
+        await api('/api/workshops/' + saved.id + '/publish', 'PATCH');
+      }
+      showList();
+      showMessage(publishNow ? 'Workshop published successfully' : 'Workshop saved as draft', 'success');
+      loadWorkshops();
+    } catch (e) {
+      showMessage(e.message, 'error');
+    }
+  }
+
+  loadWorkshops();
 </script>
 </body>
 </html>
