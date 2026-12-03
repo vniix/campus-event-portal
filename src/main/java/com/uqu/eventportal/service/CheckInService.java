@@ -27,7 +27,7 @@ public class CheckInService {
     }
 
     /**
-     * TODO (Mashael):
+     * F-05: verifies a scanned QR ticket. Checks run in this order:
      * 1. findByQrCodeHash -> empty?          return NOT_FOUND "No Registration Found"
      * 2. workshopId given and different?     return WRONG_WORKSHOP
      * 3. status not CONFIRMED?               return NOT_CONFIRMED
