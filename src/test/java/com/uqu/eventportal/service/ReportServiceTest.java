@@ -17,6 +17,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
@@ -24,10 +25,11 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 /**
- * Owner: Mashael — F-08 unit tests for ReportService (numbers + CSV export).
+ * Owner: Mashael — F-08 unit tests for ReportService (numbers, CSV export, only own workshops).
  */
 @ExtendWith(MockitoExtension.class)
 class ReportServiceTest {
@@ -41,14 +43,23 @@ class ReportServiceTest {
     @Mock
     private AttendanceLogRepository attendanceLogRepository;
 
+    @Mock
+    private CurrentUserService currentUser;
+
     @InjectMocks
     private ReportService reportService;
 
     private Workshop workshop;
+    private User coordinator;
 
+    /** Workshop 1 (30 seats) owned by coordinator 5, who is the logged-in user in most tests. */
     @BeforeEach
     void setUp() {
+        coordinator = new User("Dr. Sarah", "coordinator@uqu.edu.sa", "hash", Role.COORDINATOR);
+        ReflectionTestUtils.setField(coordinator, "id", 5L);
+
         workshop = new Workshop();
+        workshop.setCoordinator(coordinator);
         ReflectionTestUtils.setField(workshop, "id", 1L);
         workshop.setTitle("UI/UX Design Basics");
         workshop.setMaxCapacity(30);
@@ -57,6 +68,7 @@ class ReportServiceTest {
     @Test
     void summary_countsBookings_andCalculatesAttendanceRate() {
         when(workshopRepository.findById(1L)).thenReturn(Optional.of(workshop));
+        when(currentUser.get()).thenReturn(coordinator);
         when(bookingRepository.countByWorkshopIdAndBookingStatus(1L, BookingStatus.CONFIRMED)).thenReturn(6L);
         when(bookingRepository.countByWorkshopIdAndBookingStatus(1L, BookingStatus.WAITLISTED)).thenReturn(2L);
         when(attendanceLogRepository.countByBookingWorkshopId(1L)).thenReturn(5L);
@@ -73,6 +85,7 @@ class ReportServiceTest {
     @Test
     void summary_withNoRegistrations_rateIsZero() {
         when(workshopRepository.findById(1L)).thenReturn(Optional.of(workshop));
+        when(currentUser.get()).thenReturn(coordinator);
         when(bookingRepository.countByWorkshopIdAndBookingStatus(1L, BookingStatus.CONFIRMED)).thenReturn(0L);
         when(bookingRepository.countByWorkshopIdAndBookingStatus(1L, BookingStatus.WAITLISTED)).thenReturn(0L);
         when(attendanceLogRepository.countByBookingWorkshopId(1L)).thenReturn(0L);
@@ -97,7 +110,8 @@ class ReportServiceTest {
         AttendanceLog log = new AttendanceLog(attended, new User());
         log.setCheckinTime(LocalDateTime.of(2026, 12, 3, 10, 5));
 
-        when(workshopRepository.existsById(1L)).thenReturn(true);
+        when(workshopRepository.findById(1L)).thenReturn(Optional.of(workshop));
+        when(currentUser.get()).thenReturn(coordinator);
         when(bookingRepository.findByWorkshopId(1L)).thenReturn(List.of(attended, absent));
         when(attendanceLogRepository.findByBookingId(10L)).thenReturn(Optional.of(log));
         when(attendanceLogRepository.findByBookingId(11L)).thenReturn(Optional.empty());
@@ -114,7 +128,8 @@ class ReportServiceTest {
     void csv_nameWithComma_staysInOneColumn() {
         Booking b = booking(12L, "Al-Sulami, Mashael", "m@uqu.edu.sa");
 
-        when(workshopRepository.existsById(1L)).thenReturn(true);
+        when(workshopRepository.findById(1L)).thenReturn(Optional.of(workshop));
+        when(currentUser.get()).thenReturn(coordinator);
         when(bookingRepository.findByWorkshopId(1L)).thenReturn(List.of(b));
         when(attendanceLogRepository.findByBookingId(12L)).thenReturn(Optional.empty());
 
@@ -125,9 +140,30 @@ class ReportServiceTest {
 
     @Test
     void csv_unknownWorkshop_throwsNotFound() {
-        when(workshopRepository.existsById(99L)).thenReturn(false);
+        when(workshopRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThrows(NotFoundException.class, () -> reportService.attendanceCsv(99L));
+    }
+
+    @Test
+    void otherCoordinator_cannotSeeSummary_throwsAccessDenied() {
+        User otherCoordinator = new User("Dr. Huda", "huda@uqu.edu.sa", "hash", Role.COORDINATOR);
+        ReflectionTestUtils.setField(otherCoordinator, "id", 6L);
+        when(workshopRepository.findById(1L)).thenReturn(Optional.of(workshop));
+        when(currentUser.get()).thenReturn(otherCoordinator);
+
+        assertThrows(AccessDeniedException.class, () -> reportService.summary(1L));
+    }
+
+    @Test
+    void otherCoordinator_cannotExportCsv_throwsAccessDenied() {
+        User otherCoordinator = new User("Dr. Huda", "huda@uqu.edu.sa", "hash", Role.COORDINATOR);
+        ReflectionTestUtils.setField(otherCoordinator, "id", 6L);
+        when(workshopRepository.findById(1L)).thenReturn(Optional.of(workshop));
+        when(currentUser.get()).thenReturn(otherCoordinator);
+
+        assertThrows(AccessDeniedException.class, () -> reportService.attendanceCsv(1L));
+        verify(bookingRepository, never()).findByWorkshopId(any());
     }
 
     /** Helper: a CONFIRMED booking for workshop 1. */
