@@ -5,7 +5,7 @@ Java 17 · Spring Boot 3 · Spring Security · Spring Data JPA · MySQL · HTML/
 
 ## 1. Requirements
 - JDK 17+
-- MySQL 8 (running on `localhost:3306`)
+- MySQL 8 (running on `localhost:3306`, e.g. via XAMPP)
 - VS Code or IntelliJ IDEA (with Maven installed)
 - Google Chrome (for the Selenium system test)
 
@@ -49,7 +49,7 @@ Run `mvn test` in the terminal (or run test classes directly from your IDE). Tes
 | POST | `/api/bookings` | Student | Layal |
 | GET | `/api/bookings/{id}` · `/api/bookings/{id}/qr` | Student | Layal |
 | DELETE | `/api/bookings/{id}` | Student | Layal (+ waitlist: Lana Qassem) |
-| GET | `/api/bookings/me` | Student | Durar |
+| GET | `/api/bookings/me` | Student | Layal (page: Durar) |
 | POST | `/api/check-in/verify` | Coordinator | Mashael |
 | GET | `/api/reports/{id}` · `/api/reports/{id}/csv` | Coordinator | Mashael |
 
