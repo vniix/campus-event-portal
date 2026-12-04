@@ -48,9 +48,9 @@ public class DataSeeder implements CommandLineRunner {
             addWorkshop(coordinator, "UI/UX Design Basics", "Learn the basics of user interface and user experience design.",
                     "Design", "Building 12, Hall A", base, 30);
             addWorkshop(coordinator, "Python for Data Science", "Hands-on introduction to Python for data analysis.",
-                    "Programming", "Lab 3, Building 8", base.plusDays(2), 30);
+                    "Computer Science", "Lab 3, Building 8", base.plusDays(2), 30);
             addWorkshop(coordinator, "Research Writing Skills", "How to write and structure an academic paper.",
-                    "Academic", "Library Hall", base.plusDays(4), 2);
+                    "Research", "Library Hall", base.plusDays(4), 2);
             addWorkshop(coordinator, "AI & ML in Healthcare Research", "How machine learning is used in healthcare research.",
                     "Computer Science", "Innovation Hall C", base.plusDays(6), 30);
         }
