@@ -83,4 +83,4 @@ Run `mvn test` in the terminal (or run test classes directly from your IDE). Tes
 - Spring Boot, Spring Security, Spring Data JPA, Hibernate Validator, MySQL Connector/J
 - ZXing (QR generation), html5-qrcode (QR scanning in browser), Tailwind CSS (`DM Sans` & `Material Symbols Outlined`)
 - JUnit 5, Mockito, H2, Selenium
-- AI assistance was used to generate the initial project skeleton, task plan, and UI/documentation drafts. All feature logic was written, tested, and reviewed by the team.
+- AI tools (Claude and Gemini, plus Google Stitch and Google AI Studio for early mockups) were used for planning, code drafts for services, pages and tests, debugging, and documentation drafts. Every AI-generated contribution was reviewed, adapted, run and tested by the member responsible for that feature, and merged only after a teammate approved it in a Pull Request.
